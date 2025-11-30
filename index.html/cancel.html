@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>إلغاء الحجز - مخيم مكان</title>
+  <!-- Firebase SDK عبر CDN (وضع Compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    body {
+      background: #0d1b2a;
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .container {
+      background: rgba(255, 255, 255, 0.95);
+      color: #000;
+      padding: 30px;
+      border-radius: 16px;
+      text-align: center;
+      max-width: 500px;
+      width: 100%;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    }
+    h1 {
+      color: #2c5e3e;
+      margin-bottom: 15px;
+      font-size: 24px;
+    }
+    p {
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+    .status {
+      padding: 12px;
+      border-radius: 8px;
+      margin: 15px 0;
+      font-weight: bold;
+    }
+    .success {
+      background: #e8f5e9;
+      color: #2e7d32;
+    }
+    .error {
+      background: #ffebee;
+      color: #c62828;
+    }
+    .loading {
+      color: #1976d2;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>إلغاء الحجز</h1>
+    <p>جاري التحقق من رمز الإلغاء...</p>
+    <div id="message" class="loading">يرجى الانتظار...</div>
+  </div>
+
+  <script>
+    // === نفس إعدادات Firebase من index.html ===
+    const firebaseConfig = {
+      apiKey: "AIzaSyAwudkdBX1Ad7e27WnPzUzNYr5Ba9vuBQQ",
+      authDomain: "mukhayam-makan.firebaseapp.com",
+      projectId: "mukhayam-makan",
+      storageBucket: "mukhayam-makan.firebasestorage.app",
+      messagingSenderId: "847036539994",
+      appId: "1:847036539994:web:5edf07b5cbc3e7fe5f2463"
+    };
+
+    // Initialize Firebase
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    // استخراج رمز الإلغاء من الرابط
+    const urlParams = new URLSearchParams(window.location.search);
+    const cancelCode = urlParams.get('code');
+
+    const messageDiv = document.getElementById('message');
+
+    if (!cancelCode) {
+      messageDiv.innerHTML = '❌ لم يتم العثور على رمز الإلغاء.';
+      messageDiv.className = 'status error';
+    } else {
+      // البحث في قاعدة البيانات عن الحجز المرتبط بهذا الرمز
+      db.collection('bookings')
+        .where('cancelCode', '==', cancelCode)
+        .get()
+        .then((snapshot) => {
+          if (snapshot.empty) {
+            messageDiv.innerHTML = '❌ رمز الإلغاء غير صحيح أو تم استخدامه مسبقًا.';
+            messageDiv.className = 'status error';
+            return;
+          }
+
+          // حذف الحجز
+          const doc = snapshot.docs[0];
+          return doc.ref.delete().then(() => {
+            messageDiv.innerHTML = '✅ تم إلغاء حجزك بنجاح!<br>نشكرك لزيارتك مخيم "مكان".';
+            messageDiv.className = 'status success';
+          });
+        })
+        .catch((error) => {
+          console.error('خطأ أثناء الإلغاء:', error);
+          messageDiv.innerHTML = '⚠️ حدث خطأ أثناء معالجة طلبك. يرجى المحاولة لاحقًا.';
+          messageDiv.className = 'status error';
+        });
+    }
+  </script>
+</body>
+</html>
